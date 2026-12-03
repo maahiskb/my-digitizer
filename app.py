@@ -164,6 +164,18 @@ def wide_csv(datasets: list[dict[str, Any]], x_label: str, y_label: str, calibra
 st.title("Plot digitizer")
 st.caption("Turn graph images into clean, calibrated data you can edit and export.")
 with st.container(border=True):
+    st.subheader("How to use the digitizer")
+    step_one, step_two, step_three = st.columns(3)
+    with step_one:
+        st.markdown("**1. Upload a graph**")
+        st.caption("Choose a clear image of the chart you want to digitize.")
+    with step_two:
+        st.markdown("**2. Calibrate the axes**")
+        st.caption("Click the origin, then known points on the x and y axes. Enter their values in the sidebar.")
+    with step_three:
+        st.markdown("**3. Collect and export**")
+        st.caption("Choose a dataset, click each graph point, edit values in the table, then download a CSV.")
+with st.container(border=True):
     uploaded = st.file_uploader("Start with a graph image", type=["png", "jpg", "jpeg", "gif", "tif", "tiff", "bmp", "webp"], help="PNG, JPG, GIF, TIFF, BMP, and WebP are supported.")
 
 if "datasets" not in st.session_state:
@@ -295,9 +307,26 @@ if uploaded is not None:
             for dataset_index, dataset in enumerate(st.session_state.datasets):
                 for point_index, point in enumerate(dataset["points"]):
                     px, py = calibrated_value(point, st.session_state.calibration, log_x, log_y)
-                    rows.append({"Dataset": dataset["name"], x_label: px, y_label: py, "_dataset": dataset_index, "_point": point_index})
+                    rows.append({"Dataset": dataset["name"], "Point": point_index + 1, x_label: px, y_label: py, "_dataset": dataset_index, "_point": point_index})
             if rows:
-                edited = st.data_editor(rows, key="point_table", num_rows="dynamic", hide_index=True, width="stretch", alt="Digitized x and y values by dataset", column_config={"_dataset": None, "_point": None, "Dataset": st.column_config.TextColumn("Dataset")})
+                st.caption("Click a cell to edit a value. Changes update the corresponding point on the graph.")
+                edited = st.data_editor(
+                    rows,
+                    key="point_table",
+                    num_rows="dynamic",
+                    hide_index=True,
+                    width="stretch",
+                    alt="Digitized graph points with dataset names and calibrated coordinates",
+                    column_order=["Dataset", "Point", x_label, y_label],
+                    column_config={
+                        "Dataset": st.column_config.TextColumn("Dataset", width="medium"),
+                        "Point": st.column_config.NumberColumn("Point", width="small", disabled=True, format="%d"),
+                        x_label: st.column_config.NumberColumn(x_label, width="medium", format="%.5g"),
+                        y_label: st.column_config.NumberColumn(y_label, width="medium", format="%.5g"),
+                        "_dataset": None,
+                        "_point": None,
+                    },
+                )
                 if len(edited) != len(rows):
                     st.warning("Add or delete points using image clicks and the Undo button so each point stays attached to the correct dataset.")
                 else:
