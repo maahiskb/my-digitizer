@@ -24,10 +24,12 @@ COMPONENT_HTML = """
 </div>
 """
 COMPONENT_CSS = """
-.digitizer-shell { font-family: var(--st-font, sans-serif); }
-.digitizer-toolbar { display:flex; justify-content:space-between; gap:1rem; padding:0.6rem 0.8rem; color:var(--st-text-color); background:var(--st-secondary-background-color); border:1px solid var(--st-border-color); border-bottom:0; border-radius:0.7rem 0.7rem 0 0; font-size:0.85rem; }
-.digitizer-viewport { height:580px; overflow:auto; border:1px solid var(--st-border-color); border-radius:0 0 0.7rem 0.7rem; background-color:#e9ecef; background-image:linear-gradient(45deg,#dfe3e7 25%,transparent 25%),linear-gradient(-45deg,#dfe3e7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#dfe3e7 75%),linear-gradient(-45deg,transparent 75%,#dfe3e7 75%); background-size:20px 20px; background-position:0 0,0 10px,10px -10px,-10px 0; }
-canvas { display:block; max-width:none; cursor:crosshair; }
+.digitizer-shell { font-family: var(--st-font, sans-serif); overflow: hidden; border: 1px solid var(--st-border-color); border-radius: 0.9rem; background: var(--st-secondary-background-color); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07); }
+.digitizer-toolbar { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:0.8rem 1rem; color:var(--st-text-color); background:var(--st-secondary-background-color); border-bottom:1px solid var(--st-border-color); font-size:0.85rem; }
+.digitizer-hint { font-weight: 600; }
+.digitizer-size { opacity: 0.7; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.digitizer-viewport { height:580px; overflow:auto; padding:1.25rem; background-color:#eef1f5; background-image:linear-gradient(45deg,#e3e7ec 25%,transparent 25%),linear-gradient(-45deg,#e3e7ec 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e3e7ec 75%),linear-gradient(-45deg,transparent 75%,#e3e7ec 75%); background-size:24px 24px; background-position:0 0,0 12px,12px -12px,-12px 0; }
+canvas { display:block; max-width:none; cursor:crosshair; margin:0 auto; border-radius:0.25rem; box-shadow:0 3px 18px rgba(15,23,42,0.2); }
 """
 COMPONENT_JS = """
 export default function(component) {
@@ -160,8 +162,9 @@ def wide_csv(datasets: list[dict[str, Any]], x_label: str, y_label: str, calibra
 
 
 st.title("Plot digitizer")
-st.write("Extract data points from a graph image, calibrate its axes, and download the results as CSV.")
-uploaded = st.file_uploader("Upload a graph image", type=["png", "jpg", "jpeg", "gif", "tif", "tiff", "bmp", "webp"])
+st.caption("Turn graph images into clean, calibrated data you can edit and export.")
+with st.container(border=True):
+    uploaded = st.file_uploader("Start with a graph image", type=["png", "jpg", "jpeg", "gif", "tif", "tiff", "bmp", "webp"], help="PNG, JPG, GIF, TIFF, BMP, and WebP are supported.")
 
 if "datasets" not in st.session_state:
     st.session_state.datasets = [fresh_dataset(1)]
@@ -184,7 +187,7 @@ if uploaded is not None:
         image_url = to_data_url(image)
 
         with st.sidebar:
-            st.header("Axes and scale")
+            st.header("1 · Calibrate axes")
             x_label = st.text_input("X axis name", value="x")
             y_label = st.text_input("Y axis name", value="y")
             x_scale = st.selectbox("X axis scale", ["Linear", "Logarithmic"])
@@ -194,7 +197,7 @@ if uploaded is not None:
             st.divider()
             calibration = st.session_state.calibration
             if calibration is None:
-                st.subheader("Calibrate image")
+                st.subheader("Set reference points")
                 st.caption("Click the origin, then a known point on the x axis, then a known point on the y axis.")
                 stage = len(st.session_state.get("calibration_clicks", []))
                 prompts = ["Origin", "X-axis reference point", "Y-axis reference point"]
@@ -220,7 +223,7 @@ if uploaded is not None:
                     st.rerun()
 
             st.divider()
-            st.header("Datasets")
+            st.header("2 · Collect points")
             selected = st.selectbox("Active dataset", options=list(range(len(st.session_state.datasets))), format_func=lambda i: st.session_state.datasets[i]["name"], key="active_dataset")
             active = st.session_state.datasets[selected]
             active["name"] = st.text_input("Dataset name", value=active["name"], key=f"dataset_name_{selected}")
@@ -238,7 +241,9 @@ if uploaded is not None:
                 active["points"].pop()
                 st.rerun()
 
-        zoom = st.slider("Image zoom", min_value=0.25, max_value=3.0, value=1.0, step=0.25)
+        with st.container(horizontal=True, vertical_alignment="bottom"):
+            st.subheader("Graph image")
+            zoom = st.slider("Image zoom", min_value=0.25, max_value=3.0, value=1.0, step=0.25)
         calibration_clicks = st.session_state.setdefault("calibration_clicks", [])
         markers = []
         for i, point in enumerate(calibration_clicks):
@@ -285,7 +290,7 @@ if uploaded is not None:
         if st.session_state.calibration is None:
             st.info("Calibrate the axes to begin extracting data points.")
         else:
-            st.subheader("Data table")
+            st.subheader("Digitized points")
             rows = []
             for dataset_index, dataset in enumerate(st.session_state.datasets):
                 for point_index, point in enumerate(dataset["points"]):
