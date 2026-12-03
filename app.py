@@ -163,8 +163,7 @@ def wide_csv(datasets: list[dict[str, Any]], x_label: str, y_label: str, calibra
 
 st.title("Plot digitizer")
 st.caption("Turn graph images into clean, calibrated data you can edit and export.")
-with st.container(border=True):
-    st.subheader("How to use the digitizer")
+with st.expander("How to use the digitizer", icon=":material/help:"):
     step_one, step_two, step_three = st.columns(3)
     with step_one:
         st.markdown("**1. Upload a graph**")
