@@ -199,6 +199,7 @@ if uploaded is not None:
         image_url = to_data_url(image)
 
         with st.sidebar:
+            zoom = st.slider("Image zoom", min_value=0.25, max_value=3.0, value=1.0, step=0.25)
             st.header("1 · Calibrate axes")
             x_label = st.text_input("X axis name", value="x")
             y_label = st.text_input("Y axis name", value="y")
@@ -253,9 +254,7 @@ if uploaded is not None:
                 active["points"].pop()
                 st.rerun()
 
-        with st.container(horizontal=True, vertical_alignment="bottom"):
-            st.subheader("Graph image")
-            zoom = st.slider("Image zoom", min_value=0.25, max_value=3.0, value=1.0, step=0.25)
+        st.subheader("Graph image")
         calibration_clicks = st.session_state.setdefault("calibration_clicks", [])
         markers = []
         for i, point in enumerate(calibration_clicks):
