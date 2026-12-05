@@ -98,6 +98,13 @@ def delete_active_dataset_callback() -> None:
     st.session_state.active_dataset = max(0, selected_index - 1)
 
 
+def undo_last_point_callback() -> None:
+    selected_index = st.session_state.get("active_dataset", 0)
+    datasets = st.session_state.datasets
+    if 0 <= selected_index < len(datasets) and datasets[selected_index]["points"]:
+        datasets[selected_index]["points"].pop()
+
+
 def calibrated_value(point: dict[str, float], calibration: dict[str, Any], log_x: bool, log_y: bool) -> tuple[float, float]:
     ox, oy = calibration["origin"]["x"], calibration["origin"]["y"]
     xx, xy = calibration["xpoint"]["x"], calibration["xpoint"]["y"]
@@ -249,9 +256,13 @@ if uploaded is not None:
                 disabled=len(st.session_state.datasets) == 1,
                 on_click=delete_active_dataset_callback,
             )
-            if st.button("Undo last point", icon=":material/undo:", width="stretch", disabled=not active["points"]):
-                active["points"].pop()
-                st.rerun()
+            st.button(
+                "Undo last point",
+                icon=":material/undo:",
+                width="stretch",
+                disabled=not active["points"],
+                on_click=undo_last_point_callback,
+            )
 
         st.subheader("Graph image")
         calibration_clicks = st.session_state.setdefault("calibration_clicks", [])
